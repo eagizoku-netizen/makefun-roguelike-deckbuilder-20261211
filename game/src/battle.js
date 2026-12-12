@@ -19,7 +19,8 @@ export function startBattle(G, kind) {
     hand: [], drawPile: shuffle(rng, G.deck.map((c) => ({ ...c }))), discard: [], exhaust: [],
     block: G.relics.includes('bookmark') ? 9 : 0, weak: 0, frail: 0, burn: 0,
     might: G.relics.includes('ink') ? 1 : 0, powers: [], played: 0, nextDraw: 0,
-    selected: -1, log: [], floaters: [], over: null,
+    riposteDmg: 3, skinBlock: 5,
+    selected: -1, targetUid: null, log: [], floaters: [], over: null,
   };
   G.battle = B;
   for (const e of enemies) rollIntent(G, e);
@@ -70,9 +71,9 @@ function beginTurn(G, first = false) {
   const B = G.battle;
   B.energy = B.maxEnergy + (B.powers.includes('heart') && !first ? 1 : 0);
   if (!first) B.block = 0;
-  if (B.powers.includes('skin')) gainBlock(G, 5, false);
+  if (B.powers.includes('skin')) gainBlock(G, B.skinBlock || 5, false);
   if (B.burn > 0) { hurtPlayer(G, B.burn, true); log(G, `Burn singes you for ${B.burn}.`); B.burn--; }
-  B.played = 0; B.selected = -1;
+  B.played = 0; B.selected = -1; B.targetUid = null;
   drawCards(G, 5 + B.nextDraw + (first && G.relics.includes('pearl') ? 2 : 0));
   B.nextDraw = 0;
 }
@@ -82,7 +83,7 @@ export function gainBlock(G, n, fromCard = true) {
   B.block += amt; float(G, 'player', `+${amt} ▣`, 'block');
   if (fromCard && B.powers.includes('riposte')) {
     const alive = B.enemies.filter((e) => !e.dead);
-    if (alive.length) damageEnemy(G, alive[Math.floor(G.rng() * alive.length)], 3, true);
+    if (alive.length) damageEnemy(G, alive[Math.floor(G.rng() * alive.length)], B.riposteDmg || 3, true);
   }
 }
 export function damageEnemy(G, e, raw, piercing = false) {
@@ -121,11 +122,11 @@ export function playCard(G, index, target) {
   const alive = B.enemies.filter((e) => !e.dead);
   if (needsTarget(card) && !target) {
     if (alive.length === 1) target = alive[0];
-    else { B.selected = index; return 'choose-target'; }
+    else { B.selected = index; B.targetUid = alive[0].uid; return 'choose-target'; }
   }
   B.energy -= card.cost;
   B.hand.splice(index, 1);
-  B.selected = -1;
+  B.selected = -1; B.targetUid = null;
   const playedBefore = B.played;
   B.played++; G.stats.cards++;
   const burnBonus = G.relics.includes('lantern') ? 1 : 0;
@@ -133,7 +134,13 @@ export function playCard(G, index, target) {
   let killedByThis = false;
   const wasAlive = new Set(alive.map((e) => e.uid));
 
-  if (card.power) { B.powers.push(card.power); if (card.power === 'oath') B.might += 2; log(G, `${card.name} takes hold.`); }
+  if (card.power) {
+    B.powers.push(card.power);
+    if (card.power === 'oath') B.might += entry.up ? 3 : 2;
+    if (card.power === 'riposte' && entry.up) B.riposteDmg = 6;
+    if (card.power === 'skin' && entry.up) B.skinBlock = 8;
+    log(G, `${card.name} takes hold.`);
+  }
   if (card.block) gainBlock(G, card.block);
   if (card.heal) { G.hp = Math.min(G.maxhp, G.hp + card.heal); float(G, 'player', `+${card.heal} ♥`, 'heal'); }
   if (card.energy) B.energy += card.energy;
@@ -164,7 +171,11 @@ export function playCard(G, index, target) {
 export function endTurn(G) {
   const B = G.battle;
   if (B.over) return;
-  B.discard.push(...B.hand); B.hand = []; B.selected = -1;
+  // Weak/Frail that were active during the player turn just ended tick down at the
+  // end of this enemy phase; ones the enemies apply during it must survive into
+  // (and through) the next player turn, so snapshot before they act.
+  const weakBefore = B.weak, frailBefore = B.frail;
+  B.discard.push(...B.hand); B.hand = []; B.selected = -1; B.targetUid = null;
   for (const e of B.enemies) {
     if (e.dead || B.over) continue;
     if (e.burn > 0) { log(G, `${e.name} burns for ${e.burn}.`); damageEnemy(G, e, e.burn, true); e.burn--; if (e.dead) continue; }
@@ -190,8 +201,8 @@ export function endTurn(G) {
     if (e.weak > 0) e.weak--;
     rollIntent(G, e);
   }
-  if (B.weak > 0) B.weak--;
-  if (B.frail > 0) B.frail--;
+  if (weakBefore > 0 && B.weak > 0) B.weak--;
+  if (frailBefore > 0 && B.frail > 0) B.frail--;
   B.turn++; G.stats.turns++;
   if (!B.over) beginTurn(G);
 }

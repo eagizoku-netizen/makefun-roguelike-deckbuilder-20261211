@@ -2,7 +2,7 @@
 // Build a deck from 26 cards, read enemy intents, spend Energy, and climb 3 branching
 // floors (6 rows of rooms each, boss room at the top) of a drowned clocktower library:
 // 7 regular foes plus the final boss The Drowned Archivist, 8 relics, card rewards after
-// every battle, rest/upgrade, treasure, events and a shop. Keyboard (1-9, Space, D, H)
+// every battle, rest/upgrade, treasure, events and a shop. Keyboard (1-0, arrows/Tab + Enter to aim, Space, D, H)
 // and mouse, fully offline, no external assets; sound is synthesized with WebAudio.
 // The game is this directory's game/ folder (plain static files, game/index.html).
 // This program hands it in: it copies game/ and screenshots/ from beside this file to

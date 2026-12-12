@@ -74,7 +74,7 @@ function titleScreen(G) {
     Build a deck from <b>26 cards</b>, out-read <b>7 foes + 1 boss</b>, climb <b>3 branching floors</b>, collect <b>8 relics</b> — then file the Archivist under <i>defeated</i>.</p>
     <div class="title-chips"><span>⚔ Hand · Energy · Intents</span><span>♛ Boss on every floor</span><span>✦ Every run re-seeded</span><span>⌨ Keyboard + mouse</span></div>
     <button class="big-btn" data-action="start">▶ Begin the climb &nbsp;<small>(Enter)</small></button>
-    <p class="howto"><b>How to play:</b> pick a room on the map → play cards with mouse or keys <b>1–9</b> (click a foe to aim) →
+    <p class="howto"><b>How to play:</b> pick a room on the map → play cards with mouse or keys <b>1–0</b> (aim with <b>←/→</b> or <b>Tab</b>, confirm with <b>Enter</b>, or click a foe) →
     spend <b>Energy</b> wisely, watch enemy <b>intents</b> above their heads, end turn with <b>Space</b> →
     win a <b>new card</b> after every battle and grow your deck. <b>Mark</b> = +50% damage taken · <b>Burn</b> ticks each turn · <b>Weak/Frail</b> blunt attacks/Block.
     Rest to heal or upgrade a card ★. Seed for this run: <b>${G.seed}</b> (add <code>?seed=123</code> to replay one).</p>
@@ -124,7 +124,7 @@ function battleScreen(G) {
   const floaters = (who) => B.floaters.filter((f) => f.who === who)
     .map((f, i) => `<span class="floater ${f.cls}" style="animation-delay:${i * 0.12}s">${f.text}</span>`).join('');
   const enemies = B.enemies.map((e) => `
-    <div class="enemy ${e.dead ? 'dead' : ''} ${B.selected >= 0 && !e.dead ? 'targetable' : ''}" data-action="target" data-arg="${e.uid}"
+    <div class="enemy ${e.dead ? 'dead' : ''} ${B.selected >= 0 && !e.dead ? 'targetable' : ''} ${B.selected >= 0 && B.targetUid === e.uid && !e.dead ? 'focused' : ''}" data-action="target" data-arg="${e.uid}"
          title="${esc(ENEMIES[e.type].desc)}">
       <div class="intent ${e.intent && e.intent.kind === 'attack' ? 'danger' : ''}">${e.dead ? '✕ filed' : intentText(e)}</div>
       <div class="enemy-art">${enemyArt(e.type)}${floaters('e' + e.uid)}</div>
@@ -136,7 +136,7 @@ function battleScreen(G) {
   const hand = B.hand.map((entry, i) => {
     const c = effective(entry);
     const rot = (i - (n - 1) / 2) * 3.2, lift = Math.abs(i - (n - 1) / 2) * 4;
-    return cardHtml(entry, { action: 'card', arg: i, key: i + 1, playable: c.cost <= B.energy && !B.over,
+    return cardHtml(entry, { action: 'card', arg: i, key: i < 9 ? i + 1 : 0, playable: c.cost <= B.energy && !B.over,
       selected: B.selected === i, style: `transform:rotate(${rot}deg) translateY(${lift}px);z-index:${i + 1}` });
   }).join('');
   const boss = B.kind === 'boss';
@@ -153,7 +153,7 @@ function battleScreen(G) {
       </div>
       <div class="enemies">${enemies}</div>
     </section>
-    <p class="battle-hint">${B.selected >= 0 ? '🎯 Choose a target — click a foe (Esc to cancel).' : 'Play cards with mouse or keys 1–9 · Space ends turn · D deck · H help'}</p>
+    <p class="battle-hint">${B.selected >= 0 ? '🎯 Choose a target — ←/→ or Tab switches foe, Enter confirms, or click a foe (Esc to cancel).' : 'Play cards with mouse or keys 1–0 · Space ends turn · D deck · H help'}</p>
     <section class="hand-row">
       <div class="energy" title="Energy: spend it on cards, it refills each turn"><span>${B.energy}</span><small>/ ${B.maxEnergy} Energy</small></div>
       <div class="piles"><div>Draw<br><b>${B.drawPile.length}</b></div><div>Discard<br><b>${B.discard.length}</b></div><div>Exhaust<br><b>${B.exhaust.length}</b></div></div>
@@ -236,7 +236,7 @@ function overlay(G) {
         <li><b>Mark</b> +50% damage taken (fades 1/turn) · <b>Burn</b> damage each turn · <b>Weak</b> −25% attack · <b>Frail</b> −25% Block · <b>Might</b> +damage per hit · <b>Block</b> absorbs damage, resets each turn.</li>
         <li><b>Combos:</b> Annotate → Final Verse, play cheap cards before Cross-Reference, gain Block with Riposte Stance up.</li>
         <li><b>Grow:</b> take a card after every battle, relics from Elites/Treasure, upgrade ★ at Rest, spend Gold at the Shop.</li>
-        <li><b>Keys:</b> 1–9 play card · Space/Enter end turn · D deck · H help · Esc cancel/close. Mouse works everywhere.</li>
+        <li><b>Keys:</b> 1–0 play card (0 = tenth card) · ←/→ or Tab switch target, Enter confirm target · Space/Enter end turn · D deck · H help · Esc cancel/close. Mouse works everywhere.</li>
       </ul><button class="chip big-chip" data-action="close-overlay">Close [Esc]</button></div></div>`;
   }
   return '';

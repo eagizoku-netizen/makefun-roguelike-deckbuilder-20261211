@@ -81,6 +81,8 @@ code { background: #ffffff22; padding: 0 .3em; border-radius: 4px; }
 .enemy, .player { width: 196px; text-align: center; position: relative; }
 .enemy.targetable { cursor: crosshair; }
 .enemy.targetable .enemy-art { outline: 3px dashed #ef476f; outline-offset: 4px; border-radius: 18px; }
+.enemy.focused .enemy-art { outline: 4px solid #ffd166; outline-offset: 5px; box-shadow: 0 0 26px #ffd16699; }
+.enemy.focused .enemy-name { color: #ffd166; }
 .enemy.dead { opacity: .28; filter: grayscale(1); }
 .enemy-art { position: relative; }
 .enemy-svg { width: 138px; height: 138px; filter: drop-shadow(0 12px 14px #000b); }

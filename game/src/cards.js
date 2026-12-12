@@ -60,7 +60,10 @@ export const STARTER_DECK = ['jab', 'jab', 'jab', 'jab', 'guard', 'guard', 'guar
 export const RARITY_COLOR = { starter: '#9db4c0', common: '#cfe3ec', uncommon: '#7fd4c1', rare: '#ffb454' };
 export const TYPE_COLOR = { Attack: '#e4572e', Skill: '#2a9d8f', Power: '#9b5de5' };
 
-// An upgraded (★) copy: +3 damage per hit, +3 Block, +2 heal; combo bases grow too.
+// An upgraded (★) copy: +3 damage per hit, +3 Block, +2 heal, +1 Mark, +1 Burn;
+// combo bases grow too (Final Verse base 8→12, Cross-Reference base 4→7). The text
+// rewrites below mirror exactly those deltas, so the printed numbers always match
+// what battle.js applies (Riposte Stance ★ deals 6, Paper Skin ★ grants 8 Block).
 export function effective(entry) {
   const base = CARDS[entry.id];
   if (!entry.up) return { ...base, id: entry.id, up: false };
@@ -74,6 +77,12 @@ export function effective(entry) {
     .replace(/\d+ damage/g, (m) => `${parseInt(m) + 3} damage`)
     .replace(/\d+ Block/g, (m) => `${parseInt(m) + 3} Block`)
     .replace(/Heal \d+/, (m) => `Heal ${parseInt(m.slice(5)) + 2}`);
+  if (base.mark) c.text = c.text.replace(/\d+ Mark/g, (m) => `${parseInt(m) + 1} Mark`);
+  if (base.burn) c.text = c.text.replace(/\d+ Burn/g, (m) => `${parseInt(m) + 1} Burn`);
+  // Final Verse's base grows by 4 when upgraded (battle.js), not the usual 3.
+  if (entry.id === 'verse') c.text = c.text.replace('Deal 11 damage', 'Deal 12 damage');
+  // Binding Oath ★ grants 3 Might (battle.js); the generic +3-damage rewrite overshoots.
+  if (entry.id === 'oath') c.text = 'Gain 3 Might. Attacks deal +3 damage per hit.';
   return c;
 }
 export function needsTarget(card) {

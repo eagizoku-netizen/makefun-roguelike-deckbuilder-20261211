@@ -103,7 +103,10 @@ function runEvent(act) {
   else if (act === 'oracle-gold') { if (G.gold < 35) return toast('Not enough Gold.'); G.gold -= 35; G.hp = Math.min(G.maxhp, G.hp + 14); toast('Warm light. +14 HP.'); }
   else if (act === 'crane') { const c = pick(G.rng, G.deck.filter((d) => !d.up)); if (c) { c.up = true; toast(`${CARDS[c.id].name} ★ upgraded.`); } else toast('Every card already shines.'); }
   else if (act === 'drink') { G.hp = Math.min(G.maxhp, G.hp + 10); toast('+10 HP. It tastes like rain.'); }
-  else if (act === 'toll') { const i = Math.floor(G.rng() * G.deck.length); const [gone] = G.deck.splice(i, 1); G.gold += 55; toast(`${CARDS[gone.id].name} traded for 55 Gold.`); }
+  else if (act === 'toll') {
+    if (!G.deck.length) toast('Your deck is empty — the Golem waves you through.');
+    else { const i = Math.floor(G.rng() * G.deck.length); const [gone] = G.deck.splice(i, 1); G.gold += 55; toast(`${CARDS[gone.id].name} traded for 55 Gold.`); }
+  }
   afterNode();
 }
 
@@ -194,7 +197,9 @@ const actions = {
   'shop-heal': () => { if (G.gold < 40) return toast('Not enough Gold.'); G.gold -= 40; G.hp = Math.min(G.maxhp, G.hp + 15); sfx.coin(); draw(); },
   'shop-remove': () => { G.pending = { kind: 'remove', shop: G.pending }; draw(); },
   remove: (arg) => {
-    const [gone] = G.deck.splice(Number(arg), 1); G.gold -= 50;
+    const [gone] = G.deck.splice(Number(arg), 1);
+    if (!gone) { G.pending = G.pending.shop; draw(); return; }
+    G.gold -= 50;
     G.pending = G.pending.shop; sfx.coin(); toast(`${CARDS[gone.id].name} removed from your deck.`); draw();
   },
   leave: () => { if (G.pending && G.pending.kind === 'remove') { G.pending = G.pending.shop; draw(); } else afterNode(); },
@@ -206,10 +211,18 @@ document.addEventListener('click', (ev) => {
   const fn = actions[el.dataset.action];
   if (fn) fn(el.dataset.arg);
 });
+function cycleTarget(dir) {
+  const B = G.battle;
+  const alive = B.enemies.filter((e) => !e.dead);
+  if (!alive.length) return;
+  const cur = alive.findIndex((e) => e.uid === B.targetUid);
+  B.targetUid = alive[(cur + dir + alive.length) % alive.length].uid;
+  sfx.card(); draw();
+}
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') {
     if (G.overlay) { G.overlay = null; draw(); }
-    else if (G.screen === 'battle' && G.battle.selected >= 0) { G.battle.selected = -1; draw(); }
+    else if (G.screen === 'battle' && G.battle.selected >= 0) { G.battle.selected = -1; G.battle.targetUid = null; draw(); }
     return;
   }
   if (ev.key === 'd' || ev.key === 'D') return actions.deck();
@@ -218,8 +231,19 @@ document.addEventListener('keydown', (ev) => {
   if (G.screen === 'title' && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); startRun(); return; }
   if ((G.screen === 'victory' || G.screen === 'defeat') && ev.key === 'Enter') return actions.restart();
   if (G.screen === 'battle') {
-    if (/^[1-9]$/.test(ev.key)) { const i = Number(ev.key) - 1; if (i < G.battle.hand.length) doPlay(i); }
-    else if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); doEndTurn(); }
+    const B = G.battle;
+    if (B.selected >= 0 && (ev.key === 'Tab' || ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) {
+      ev.preventDefault(); cycleTarget(ev.key === 'ArrowLeft' || ev.shiftKey ? -1 : 1); return;
+    }
+    if (B.selected >= 0 && ev.key === 'Enter') {
+      ev.preventDefault();
+      const alive = B.enemies.filter((e) => !e.dead);
+      const uid = alive.some((e) => e.uid === B.targetUid) ? B.targetUid : alive[0] && alive[0].uid;
+      if (uid != null) doPlay(B.selected, uid);
+      return;
+    }
+    if (/^[0-9]$/.test(ev.key)) { const i = ev.key === '0' ? 9 : Number(ev.key) - 1; if (i < B.hand.length) doPlay(i); }
+    else if (B.selected < 0 && (ev.key === ' ' || ev.key === 'Enter')) { ev.preventDefault(); doEndTurn(); }
   }
 });
 

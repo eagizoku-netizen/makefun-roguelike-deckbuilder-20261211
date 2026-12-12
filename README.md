@@ -8,7 +8,7 @@ A complete roguelike deckbuilder: climb a drowned clocktower library through
 3 floors of branching rooms, fight 7 enemy kinds and the Drowned Archivist
 boss with a deck you build from 26 cards, 8 relics, rest sites, shops,
 events and elite battles. Enemy intents are always shown; Mark, Burn, Weak,
-Frail and Might combine into plans. Keyboard (1–9, Space, D, H) and mouse,
+Frail and Might combine into plans. Keyboard (1–0, ←/→ or Tab + Enter to aim, Space, D, H) and mouse,
 fully offline, no network requests, original art and names.
 
 ## Play
@@ -20,8 +20,7 @@ node serve.ts
 # open http://localhost:8080
 ```
 
-Or open `game/index.html` in a desktop browser. Add `?seed=7` for a
-reproducible run.
+Add `?seed=7` for a reproducible run.
 
 ## Hand in
 
